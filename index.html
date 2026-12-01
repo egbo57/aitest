@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A cute Christmas toy claw machine. Pick a mystery toy and collect them all!">
+  <title>Christmas Toy Machine</title>
+  <style>
+    :root {
+      --bg: #fff9e9;
+      --surface: #fffefa;
+      --ink: #65564f;
+      --muted: #96877e;
+      --line: #f0e3d7;
+      --accent: #e8aebd;
+      --accent-dark: #c77f94;
+      --soft: #fcecf0;
+      --blue: #dceaf7;
+      --green: #e2ecd9;
+      --yellow: #fff0c7;
+      --shadow: 0 12px 32px rgba(135, 105, 91, .09);
+      --radius: 24px;
+      --max: 1160px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: radial-gradient(circle at 8% 8%, rgba(248,221,227,.42), transparent 22rem),
+                  radial-gradient(circle at 92% 24%, rgba(220,234,247,.48), transparent 24rem), var(--bg);
+      font-family: Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif;
+      line-height: 1.6;
+    }
+    button { font: inherit; cursor: pointer; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #e8aebd; outline-offset: 3px; }
+    .container { width: min(var(--max), calc(100% - 48px)); margin: 0 auto; }
+    .site-header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(255,254,250,.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .header-inner {
+      min-height: 76px; display: flex; align-items: center;
+      justify-content: space-between; gap: 24px;
+    }
+    .logo {
+      border: 0; background: none; color: var(--ink);
+      font-weight: 900; font-size: 1.12rem; letter-spacing: -.04em;
+      white-space: nowrap;
+    }
+    .nav { display: flex; align-items: center; gap: 8px; }
+    .nav button {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 10px 13px; border-radius: 999px; font-weight: 700;
+    }
+    .nav button:hover, .nav button.active { color: var(--accent-dark); background: var(--soft); }
+    .coin-pill {
+      white-space: nowrap; background: var(--soft); border-radius: 999px;
+      padding: 9px 14px; font-size: .9rem; font-weight: 800;
+    }
+    main { min-height: 70vh; }
+    .page { display: none; padding: 48px 0 76px; }
+    .page.active { display: block; }
+    .eyebrow { color: var(--accent-dark); font-size: .76rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { font-size: clamp(2.2rem, 5vw, 4.6rem); line-height: 1.12; letter-spacing: -.06em; margin-bottom: 18px; }
+    h2 { font-size: clamp(1.55rem, 3vw, 2.25rem); letter-spacing: -.045em; margin-bottom: 12px; }
+    h3 { font-size: 1.08rem; margin-bottom: 8px; }
+    .lead { color: var(--muted); font-size: 1.08rem; max-width: 650px; }
+    .section { margin-top: 76px; }
+    .section-head { margin-bottom: 24px; }
+    .section-head p { color: var(--muted); margin-bottom: 0; }
+    .btn {
+      border: 1px solid var(--accent); background: var(--accent); color: white;
+      border-radius: 999px; padding: 13px 22px; font-weight: 800;
+      transition: .18s ease; display: inline-flex; justify-content: center; align-items: center; gap: 8px;
+    }
+    .btn:hover { background: var(--accent-dark); border-color: var(--accent-dark); transform: translateY(-1px); }
+    .btn.secondary { color: var(--accent-dark); background: transparent; border-color: var(--line); }
+    .btn.secondary:hover { background: var(--soft); border-color: var(--soft); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .hero {
+      min-height: 490px; border-radius: 30px; padding: clamp(28px, 6vw, 76px);
+      background: linear-gradient(135deg, #fff0d0 0%, #fce7eb 52%, #e8f1f8 100%); display: grid; grid-template-columns: 1.1fr .9fr;
+      align-items: center; gap: 36px; overflow: hidden;
+    }
+    .hero-copy { max-width: 570px; }
+    .hero::before { content: "✿"; position: absolute; font-size: 3rem; color: rgba(199,127,148,.28); transform: translate(8px,-170px); }
+    .hero { position: relative; }
+    .eyebrow { letter-spacing: .12em; }
+    .info-card, .machine-panel, .control-panel, .progress-panel, .guide-panel, .step { box-shadow: 0 5px 18px rgba(135,105,91,.045); }
+    .info-card { background: linear-gradient(145deg, #fffefa, #fff8f2); }
+    .step:nth-child(2) { background: #f4f8fc; }
+    .step:nth-child(3) { background: #fff7f8; }
+    .step:nth-child(4) { background: #f7f8f1; }
+    .coin-pill { background: var(--yellow); color: #8d7144; }
+    .hero-art {
+      min-height: 300px; border: 2px dashed #e6b9c4; border-radius: 24px;
+      display: grid; place-items: center; color: var(--muted); text-align: center;
+      padding: 24px; background: rgba(255,255,255,.55);
+    }
+    .placeholder {
+      color: #96877e; background: linear-gradient(145deg, #fffaf1, #fceef1); border: 1px dashed #e8cbd0;
+      border-radius: 14px; min-height: 110px; display: grid; place-items: center;
+      padding: 16px; text-align: center; font-size: .88rem;
+    }
+    .placeholder small { display: block; color: #99958a; margin-top: 4px; }
+    .card-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 18px; }
+    .toy-card {
+      border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius);
+      padding: 14px; text-align: left; color: var(--ink); box-shadow: 0 3px 14px rgba(40,38,30,.025);
+    }
+    .toy-card:hover { border-color: #e3aaba; transform: translateY(-2px); }
+    .toy-card.selected { border: 2px solid var(--accent); background: #fff2f5; padding: 13px; }
+    .toy-card .placeholder { min-height: 145px; margin-bottom: 12px; }
+    .toy-card strong { display: block; }
+    .toy-card span { color: var(--muted); font-size: .83rem; }
+    .split-cards { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px; }
+    .info-card { padding: 28px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .info-card p { color: var(--muted); margin-bottom: 0; }
+    .inline-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .game-layout { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(280px,.7fr); gap: 24px; align-items: start; }
+    .machine-panel, .control-panel, .progress-panel, .guide-panel {
+      border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); padding: 24px;
+    }
+    .machine {
+      min-height: 390px; border: 10px solid #f2cbd4; border-bottom-width: 18px;
+      border-radius: 28px 28px 16px 16px; background: linear-gradient(180deg, #eaf4fb, #fff8ed);
+      padding: 22px; display: flex; flex-direction: column; justify-content: space-between;
+      position: relative; overflow: hidden;
+    }
+    .machine-top { display: flex; justify-content: space-between; color: var(--muted); font-size: .82rem; }
+    .machine-toys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; align-items: end; }
+    .machine-toy {
+      min-height: 92px; border: 1px dashed #dfbdc5; border-radius: 50% 50% 18px 18px;
+      display: grid; place-items: center; color: #77756d; background: rgba(255,255,255,.78);
+      font-size: .78rem; text-align: center; padding: 8px;
+    }
+    .machine-toy.selected { border: 2px solid var(--accent); background: #fce5eb; color: var(--accent-dark); }
+    .machine-floor { height: 22px; background: #f2cbd4; border-radius: 6px; }
+    .control-panel h3 { margin-bottom: 14px; }
+    .control-pad { display: grid; grid-template-columns: repeat(3, 48px); gap: 7px; justify-content: center; margin: 18px auto 24px; }
+    .control-pad button {
+      height: 46px; border: 1px solid var(--line); border-radius: 12px; background: #fff8f1; font-weight: 900;
+    }
+    .control-pad button:nth-child(1) { grid-column: 2; }
+    .control-pad button:nth-child(2) { grid-column: 1; }
+    .control-pad button:nth-child(3) { grid-column: 2; }
+    .control-pad button:nth-child(4) { grid-column: 3; grid-row: 2; }
+    .control-status { color: var(--muted); font-size: .88rem; min-height: 48px; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0; }
+    .filter-row button {
+      border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+      padding: 9px 16px; border-radius: 999px; font-weight: 700;
+    }
+    .filter-row button.active { background: var(--soft); border-color: #cbd5c4; color: var(--accent-dark); }
+    .progress-panel { margin: 24px 0 30px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 28px; margin-bottom: 14px; }
+    .stat strong { display: block; font-size: 1.5rem; }
+    .stat span { color: var(--muted); font-size: .85rem; }
+    .progress-track { height: 12px; background: #f7edf0; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #e8aebd, #f4cf9b); border-radius: inherit; transition: width .25s; }
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .step { padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+    .step b { color: var(--accent-dark); display: block; margin-bottom: 8px; }
+    .step p { color: var(--muted); font-size: .9rem; margin: 0; }
+    .rule-list { display: grid; gap: 12px; }
+    .rule { display: grid; grid-template-columns: 150px 1fr; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+    .rule strong { color: var(--accent-dark); }
+    .rule span { color: var(--muted); }
+    .site-footer { border-top: 1px solid var(--line); padding: 34px 0; color: var(--muted); font-size: .88rem; }
+    .footer-inner { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+    .footer-links button { border: 0; background: none; color: inherit; padding: 0; }
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 50; background: rgba(101,86,79,.42); backdrop-filter: blur(5px);
+      padding: 20px; align-items: center; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(460px, 100%); background: var(--surface); border-radius: 24px;
+      padding: 28px; position: relative; text-align: center; box-shadow: var(--shadow);
+      max-height: 90vh; overflow: auto;
+    }
+    .modal-close { position: absolute; top: 14px; right: 16px; border: 0; background: none; font-size: 1.5rem; color: var(--muted); }
+    .modal .placeholder { min-height: 190px; margin: 18px 0; }
+    .modal-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
+    .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #75645d; color: white; padding: 11px 18px; border-radius: 999px; z-index: 80; display: none; }
+    .toast.show { display: block; }
+    .muted { color: var(--muted); }
+    .hidden { display: none !important; }
+    @media (max-width: 850px) {
+      .header-inner { flex-wrap: wrap; padding: 14px 0; gap: 10px; }
+      .nav { order: 3; width: 100%; overflow-x: auto; }
+      .nav button { white-space: nowrap; }
+      .hero { grid-template-columns: 1fr; }
+      .hero-art { min-height: 220px; }
+      .game-layout { grid-template-columns: 1fr; }
+      .card-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .steps { grid-template-columns: repeat(2,1fr); }
+    }
+    @media (max-width: 520px) {
+      .container { width: min(100% - 28px, var(--max)); }
+      .page { padding: 32px 0 54px; }
+      .header-inner { min-height: auto; }
+      .coin-pill { margin-left: auto; }
+      .nav { gap: 2px; }
+      .nav button { padding: 8px 11px; font-size: .88rem; }
+      .hero { padding: 28px 22px; border-radius: 22px; }
+      .hero-art { min-height: 170px; }
+      .card-grid { gap: 10px; }
+      .toy-card { padding: 9px; border-radius: 15px; }
+      .toy-card .placeholder { min-height: 105px; }
+      .split-cards { grid-template-columns: 1fr; }
+      .machine-panel, .control-panel, .progress-panel, .guide-panel { padding: 16px; }
+      .machine { min-height: 310px; padding: 12px; border-width: 7px; border-bottom-width: 14px; }
+      .machine-toys { gap: 5px; }
+      .machine-toy { min-height: 68px; font-size: .68rem; padding: 4px; }
+      .rule { grid-template-columns: 1fr; gap: 4px; }
+      .steps { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .step { padding: 13px; }
+      .stats { gap: 18px; }
+    }
+
+    /* CHRISTMAS EDITION THEME */
+    :root {
+      --bg: #f7f4e9;
+      --surface: #fffdf7;
+      --ink: #35483d;
+      --muted: #7e897d;
+      --line: #e5e2d2;
+      --accent: #a83e43;
+      --accent-dark: #7f2d35;
+      --soft: #f5e8df;
+      --blue: #dce8e7;
+      --green: #dce8d6;
+      --yellow: #f4e7bd;
+      --shadow: 0 12px 32px rgba(48, 67, 52, .10);
+      --radius: 24px;
+      --max: 1160px;
+    }
+    body {
+      background:
+        radial-gradient(circle at 8% 8%, rgba(210,225,205,.58), transparent 22rem),
+        radial-gradient(circle at 92% 24%, rgba(242,225,188,.45), transparent 24rem),
+        var(--bg);
+    }
+    body::before {
+      content: "✦   ❄        ✧       ❄     ✦";
+      position: fixed;
+      inset: 88px 0 auto;
+      z-index: -1;
+      color: rgba(113, 143, 117, .18);
+      font-size: 1.15rem;
+      letter-spacing: 2.2rem;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    button:focus-visible, a:focus-visible { outline-color: #a83e43; }
+    .site-header {
+      background: rgba(255,253,247,.94);
+      border-bottom: 1px solid #dedfce;
+    }
+    .logo::before { content: "❄ "; color: #78947a; }
+    .nav button:hover, .nav button.active {
+      color: var(--accent-dark);
+      background: #f5e8df;
+    }
+    .coin-pill {
+      background: #f4e7bd;
+      color: #80652d;
+      border: 1px solid #e8d9a9;
+    }
+    .eyebrow { color: #718d72; }
+    .btn {
+      border-color: #a83e43;
+      background: #a83e43;
+      color: #fffdf7;
+      box-shadow: 0 3px 0 #7f2d35;
+    }
+    .btn:hover {
+      background: #7f2d35;
+      border-color: #7f2d35;
+    }
+    .btn.secondary {
+      color: #45664b;
+      background: #fffdf7;
+      border-color: #cbd8c7;
+      box-shadow: none;
+    }
+    .btn.secondary:hover { background: #eaf0e5; border-color: #b9cbb4; }
+    .hero {
+      background:
+        radial-gradient(circle at 82% 18%, rgba(255,255,255,.18) 0 3px, transparent 4px),
+        linear-gradient(125deg, #365d49 0%, #52765a 55%, #d7dfc7 100%);
+      color: #fffdf7;
+      border: 1px solid rgba(255,255,255,.45);
+      box-shadow: var(--shadow);
+    }
+    .hero .eyebrow { color: #f1dfad; }
+    .hero .lead { color: rgba(255,253,247,.86); }
+    .hero-art {
+      border: 2px dashed rgba(255,244,215,.75);
+      background: rgba(255,253,247,.15);
+      color: #fffdf7;
+    }
+    .hero-art .placeholder {
+      color: #435b48;
+      background: linear-gradient(145deg, #fffdf7, #e9efdf);
+      border-color: #d7dfc7;
+    }
+    .hero::before {
+      content: "✦";
+      color: rgba(244,231,189,.55);
+      font-size: 4rem;
+      transform: translate(8px,-170px);
+    }
+    .info-card, .machine-panel, .control-panel, .progress-panel, .guide-panel, .step {
+      box-shadow: 0 5px 18px rgba(48,67,52,.055);
+    }
+    .info-card { background: linear-gradient(145deg, #fffdf7, #f3f4e9); }
+    .step:nth-child(2) { background: #edf2e9; }
+    .step:nth-child(3) { background: #f7ece6; }
+    .step:nth-child(4) { background: #f5f0dc; }
+    .placeholder {
+      color: #647566;
+      background: linear-gradient(145deg, #fffdf7, #edf1e7);
+      border: 1px dashed #bdcdb8;
+    }
+    .toy-card { background: #fffdf7; }
+    .toy-card:hover { border-color: #a9bea3; }
+    .toy-card.selected {
+      border-color: #a83e43;
+      background: #f8eeea;
+    }
+    .machine {
+      border-color: #a83e43;
+      background: linear-gradient(180deg, #e8eee2, #fff8e8);
+      box-shadow: inset 0 0 0 3px rgba(255,255,255,.6);
+    }
+    .machine-top { color: #526b55; }
+    .machine-toy {
+      border-color: #c4d0bb;
+      background: rgba(255,253,247,.88);
+    }
+    .machine-toy.selected {
+      border-color: #a83e43;
+      background: #f6e4dc;
+      color: #87343a;
+    }
+    .machine-floor { background: #a83e43; }
+    .control-pad button {
+      background: #edf2e9;
+      border-color: #d6dfd0;
+      color: #45664b;
+    }
+    .filter-row button.active {
+      background: #eaf0e5;
+      border-color: #b9cbb4;
+      color: #45664b;
+    }
+    .progress-track { background: #e8eadf; }
+    .progress-fill { background: linear-gradient(90deg, #6f936f, #d1b66c); }
+    .step b, .rule strong { color: #a83e43; }
+    .site-footer { border-top-color: #dedfce; }
+    .toast { background: #35483d; }
+    .modal { border: 1px solid #e5e2d2; }
+    .modal .eyebrow { color: #718d72; }
+    @media (max-width: 850px) {
+      body::before { letter-spacing: .9rem; }
+    }
+
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <button class="logo" data-page="home" aria-label="Go to home">Christmas Toy Machine</button>
+      <nav class="nav" aria-label="Main menu">
+        <button data-page="home" class="active">HOME</button>
+        <button data-page="game">GAME</button>
+        <button data-page="collection">My Book</button>
+        <button data-page="toys">Toy List</button>
+        <button data-page="guide">How to Play</button>
+      </nav>
+      <div class="coin-pill" aria-live="polite">COIN <span id="coinCount">100</span></div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section class="page active" id="page-home">
+      <div class="container">
+        <div class="hero">
+          <div class="hero-copy">
+            <div class="eyebrow">A LITTLE CHRISTMAS TOY SHOP · WINTER EDITION</div>
+            <h1>{{D}}</h1>
+            <p class="lead">{{E}}</p>
+            <div class="inline-actions">
+              <button class="btn" data-page="game">Play Now</button>
+              <button class="btn secondary" data-page="guide">How to Play</button>
+            </div>
+          </div>
+          <div class="hero-art">
+            <div>
+              <div class="placeholder" style="min-height:220px; min-width:min(100%,320px)">Main Toy Machine Image<br>{{F}}</div>
+            </div>
+          </div>
+        </div>
+
+        <section class="section">
+          <div class="section-head">
+            <div class="eyebrow">ABOUT THE SERVICE</div>
+            <h2>{{G}}</h2>
+            <p>{{H}}</p>
+          </div>
+          <div class="split-cards">
+            <article class="info-card">
+              <h3>Play the Claw Machine</h3>
+              <p>{{I}}</p>
+            </article>
+            <article class="info-card">
+              <h3>My Toy Book</h3>
+              <p>{{J}}</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div class="eyebrow">TOY COLLECTION</div>
+            <h2>{{K}}</h2>
+            <p>{{L}}</p>
+          </div>
+          <div class="card-grid" id="homeToyPreview"></div>
+          <div class="inline-actions"><button class="btn secondary" data-page="toys">See All Toys</button></div>
+        </section>
+
+        <section class="section">
+          <div class="info-card">
+            <div class="eyebrow">MY COLLECTION BOOK</div>
+            <h2>{{M}}</h2>
+            <p>{{N}}</p>
+            <div class="inline-actions"><button class="btn" data-page="collection">Open My Book</button></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- GAME -->
+    <section class="page" id="page-game">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow">CLAW MACHINE</div>
+          <h1>Christmas Toy Machine</h1>
+          <p class="lead">{{O}}</p>
+        </div>
+        <div class="game-layout">
+          <div class="machine-panel">
+            <div class="machine" aria-label="Claw machine">
+              <div class="machine-top"><span>✦ HOLIDAY TOY MACHINE ✦</span><span>COIN <b id="gameCoin">100</b></span></div>
+              <div class="machine-toys" id="machineToys"></div>
+              <div class="machine-floor"></div>
+            </div>
+            <div class="section-head" style="margin:22px 0 12px">
+              <h3>Pick a Toy Shape</h3>
+              <p class="muted">Pick a shape to start.</p>
+            </div>
+            <div class="card-grid" id="gameToyChoices"></div>
+          </div>
+          <aside class="control-panel">
+            <h3>Move the Claw</h3>
+            <p class="muted">Move the claw to your toy.</p>
+            <div class="control-pad" aria-label="Move the claw">
+              <button data-move="up" aria-label="Up">↑</button>
+              <button data-move="left" aria-label="Left">←</button>
+              <button data-move="down" aria-label="Down">↓</button>
+              <button data-move="right" aria-label="Right">→</button>
+            </div>
+            <div class="control-status" id="controlStatus" aria-live="polite">Pick a toy shape first.</div>
+            <button class="btn" id="dropButton" style="width:100%" disabled>DROP · Grab Toy</button>
+            <button class="btn secondary" id="resetSelection" style="width:100%; margin-top:10px">Pick Again</button>
+            <p class="muted" style="font-size:.82rem; margin:18px 0 0">Cost: {{P}} COINS</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLLECTION BOOK -->
+    <section class="page" id="page-collection">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow">MY COLLECTION BOOK</div>
+          <h1>My Toy Book</h1>
+          <p class="lead">{{Q}}</p>
+        </div>
+        <div class="progress-panel">
+          <div class="stats">
+            <div class="stat"><strong id="totalCount">8</strong><span>All Toys</span></div>
+            <div class="stat"><strong id="ownedCount">0</strong><span>My Toys</span></div>
+            <div class="stat"><strong id="completionRate">0%</strong><span>Found</span></div>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+        <div class="filter-row" role="group" aria-label="Book filters">
+          <button class="active" data-filter="all">All</button>
+          <button data-filter="owned">Found</button>
+          <button data-filter="missing">Not Found</button>
+        </div>
+        <div class="card-grid" id="collectionGrid"></div>
+        <div class="inline-actions"><button class="btn" data-page="game">Play Again</button><button class="btn secondary" data-page="toys">See Toy List</button></div>
+      </div>
+    </section>
+
+    <!-- TOY COLLECTION -->
+    <section class="page" id="page-toys">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow">TOY COLLECTION</div>
+          <h1>{{R}}</h1>
+          <p class="lead">{{S}}</p>
+        </div>
+        <div class="card-grid" id="allToyGrid"></div>
+        <section class="section info-card">
+          <h2>{{T}}</h2>
+          <p>{{U}}</p>
+          <div class="inline-actions"><button class="btn" data-page="game">Play Now</button><button class="btn secondary" data-page="collection">Open My Book</button></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- GUIDE -->
+    <section class="page" id="page-guide">
+      <div class="container">
+        <div class="section-head">
+          <div class="eyebrow">HOW TO PLAY</div>
+          <h1>How to Play</h1>
+          <p class="lead">{{V}}</p>
+        </div>
+        <section class="section">
+          <div class="section-head"><div class="eyebrow">01. SERVICE INTRODUCTION</div><h2>About the Game</h2></div>
+          <div class="info-card"><p>{{W}}</p></div>
+        </section>
+        <section class="section">
+          <div class="section-head"><div class="eyebrow">02. GAME PROCESS</div><h2>Game Steps</h2></div>
+          <div class="steps">
+            <article class="step"><b>STEP 01</b><h3>Pick a Shape</h3><p>{{X}}</p></article>
+            <article class="step"><b>STEP 02</b><h3>Move the Claw</h3><p>{{Y}}</p></article>
+            <article class="step"><b>STEP 03</b><h3>Drop the Claw</h3><p>{{Z}}</p></article>
+            <article class="step"><b>STEP 04</b><h3>See Your Toy</h3><p>{{AA}}</p></article>
+          </div>
+        </section>
+        <section class="section">
+          <div class="section-head"><div class="eyebrow">03. CONTROL GUIDE</div><h2>Controls</h2></div>
+          <div class="guide-panel">
+            <div class="rule-list">
+              <div class="rule"><strong>Arrow Buttons</strong><span>{{AB}}</span></div>
+              <div class="rule"><strong>DROP</strong><span>{{AC}}</span></div>
+            </div>
+          </div>
+        </section>
+        <section class="section">
+          <div class="section-head"><div class="eyebrow">04. COIN GUIDE</div><h2>Coins</h2></div>
+          <div class="guide-panel"><p>{{AD}}</p></div>
+        </section>
+        <section class="section">
+          <div class="section-head"><div class="eyebrow">05. PRIZE RULE</div><h2>Get a Toy</h2></div>
+          <div class="guide-panel"><p>{{AE}}</p></div>
+        </section>
+        <section class="section">
+          <div class="section-head"><div class="eyebrow">06. COLLECTION BOOK</div><h2>My Toy Book</h2></div>
+          <div class="guide-panel"><p>{{AF}}</p><div class="inline-actions"><button class="btn secondary" data-page="collection">Open My Book</button></div></div>
+        </section>
+        <div class="section" style="text-align:center"><button class="btn" data-page="game">Play Now</button></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <strong>{{AG}}</strong>
+      <div class="footer-links">
+        <button data-page="home">HOME</button><button data-page="game">GAME</button>
+        <button data-page="collection">My Book</button><button data-page="toys">Toy List</button><button data-page="guide">How to Play</button>
+      </div>
+      <span>© {{AH}}</span>
+    </div>
+  </footer>
+
+  <!-- Prize result -->
+  <div class="modal-backdrop" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="modal">
+      <button class="modal-close" id="closeModal" aria-label="Close">×</button>
+      <div class="eyebrow" id="resultEyebrow">RESULT</div>
+      <h2 id="resultTitle">Result</h2>
+      <div class="placeholder" id="resultImage">Toy Image</div>
+      <h3 id="resultName"></h3>
+      <p class="muted" id="resultDescription"></p>
+      <div class="modal-actions" id="resultActions"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    // Toy data: replace the image and text placeholders when ready.
+    // Each toy has its own image and text placeholders.
+    const toys = [
+      { id: 1, silhouette: "{{AI}}", image: "{{AJ}}", name: "Chiikawa", rarity: "{{AL}}", description: "{{AM}}", christmasStyle: "Santa hat and a small gift" },
+      { id: 2, silhouette: "{{AN}}", image: "{{AO}}", name: "Hachiware", rarity: "{{AQ}}", description: "{{AR}}", christmasStyle: "Snowflake scarf and snowman charm" },
+      { id: 3, silhouette: "{{AS}}", image: "{{AT}}", name: "Usagi", rarity: "{{AV}}", description: "{{AW}}", christmasStyle: "Reindeer antlers and bells" },
+      { id: 4, silhouette: "{{AX}}", image: "{{AY}}", name: "Momonga", rarity: "{{BA}}", description: "{{BB}}", christmasStyle: "Big ribbon and a shiny star" },
+      { id: 5, silhouette: "{{BC}}", image: "{{BD}}", name: "Kurimanju", rarity: "{{BF}}", description: "{{BG}}", christmasStyle: "Warm knit hat and cocoa mug" },
+      { id: 6, silhouette: "{{BH}}", image: "{{BI}}", name: "Rakko", rarity: "{{BK}}", description: "{{BL}}", christmasStyle: "Green cape and a star wand" },
+      { id: 7, silhouette: "{{BM}}", image: "{{BN}}", name: "Shisa", rarity: "{{BP}}", description: "{{BQ}}", christmasStyle: "Check cape and Christmas wreath" },
+      { id: 8, silhouette: "{{BR}}", image: "{{BS}}", name: "Kani", rarity: "{{BU}}", description: "{{BV}}", christmasStyle: "Candy cane and red ribbon" }
+    ];
+
+    const INITIAL_COINS = 100; // Change this value if needed
+    const PLAY_COST = 10;      // Change this value if needed
+    let coins = INITIAL_COINS;
+    let selectedToyId = null;
+    let activeFilter = "all";
+    const owned = new Set();
+
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => [...document.querySelectorAll(selector)];
+
+    function goTo(page) {
+      $$(".page").forEach(el => el.classList.toggle("active", el.id === `page-${page}`));
+      $$(".nav button").forEach(btn => btn.classList.toggle("active", btn.dataset.page === page));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (page === "collection") renderCollection();
+      if (page === "game") renderGame();
+    }
+    document.addEventListener("click", (event) => {
+      const target = event.target.closest("[data-page]");
+      if (target) goTo(target.dataset.page);
+    });
+
+    function updateCoins() {
+      $("#coinCount").textContent = coins;
+      $("#gameCoin").textContent = coins;
+    }
+    function silhouetteCard(toy, selected = false, compact = false) {
+      return `<button class="toy-card ${selected ? "selected" : ""}" data-toy-id="${toy.id}">
+        <div class="placeholder">${toy.silhouette}<small>Shadow</small></div>
+        <strong>Toy ${toy.id}</strong>
+        <span>${selected ? "Picked" : "Mystery Toy"}</span>
+      </button>`;
+    }
+    function renderHomePreview() {
+      $("#homeToyPreview").innerHTML = toys.slice(0, 4).map(toy => silhouetteCard(toy)).join("");
+      $("#homeToyPreview").querySelectorAll("button").forEach(btn => btn.addEventListener("click", () => goTo("toys")));
+    }
+    function renderGame() {
+      $("#machineToys").innerHTML = toys.slice(0, 8).map(toy =>
+        `<div class="machine-toy ${selectedToyId === toy.id ? "selected" : ""}" data-machine-id="${toy.id}">${toy.silhouette}<br>???</div>`
+      ).join("");
+      $("#gameToyChoices").innerHTML = toys.slice(0, 8).map(toy => silhouetteCard(toy, selectedToyId === toy.id)).join("");
+      $("#gameToyChoices").querySelectorAll("[data-toy-id]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedToyId = Number(btn.dataset.toyId);
+          $("#controlStatus").textContent = `Toy ${selectedToyId} picked. Use the arrow buttons.`;
+          $("#dropButton").disabled = false;
+          renderGame();
+        });
+      });
+      $("#dropButton").disabled = selectedToyId === null;
+      updateCoins();
+    }
+    function renderCollection() {
+      const filtered = toys.filter(toy => activeFilter === "all" || (activeFilter === "owned" ? owned.has(toy.id) : !owned.has(toy.id)));
+      $("#collectionGrid").innerHTML = filtered.map(toy => {
+        const isOwned = owned.has(toy.id);
+        return `<button class="toy-card" data-detail-id="${toy.id}">
+          <div class="placeholder">${isOwned ? toy.image : toy.silhouette}<small>${isOwned ? "Found!" : "Not Found"}</small></div>
+          <strong>${isOwned ? toy.name : "???"}</strong>
+          <span>${isOwned ? toy.rarity : "Mystery Toy"}</span>
+        </button>`;
+      }).join("");
+      $("#collectionGrid").querySelectorAll("[data-detail-id]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.dataset.detailId);
+          if (!owned.has(id)) { showToast("You have not found this toy yet."); return; }
+          openToyDetail(toys.find(toy => toy.id === id));
+        });
+      });
+      const count = owned.size;
+      const rate = Math.round(count / toys.length * 100);
+      $("#totalCount").textContent = toys.length;
+      $("#ownedCount").textContent = count;
+      $("#completionRate").textContent = `${rate}%`;
+      $("#progressFill").style.width = `${rate}%`;
+    }
+    function openToyDetail(toy) {
+      $("#resultEyebrow").textContent = "COLLECTION BOOK";
+      $("#resultTitle").textContent = "Toy Found!";
+      $("#resultImage").textContent = toy.image;
+      $("#resultName").textContent = toy.name;
+      $("#resultDescription").textContent = `${toy.rarity} · ${toy.christmasStyle} · ${toy.description}`;
+      $("#resultActions").innerHTML = `<button class="btn" id="modalToCollection">Back to My Book</button>`;
+      $("#resultModal").classList.add("open");
+      $("#modalToCollection").addEventListener("click", closeModal);
+    }
+    function closeModal() { $("#resultModal").classList.remove("open"); }
+    function showToast(message) {
+      const toast = $("#toast"); toast.textContent = message; toast.classList.add("show");
+      window.setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    $$(".filter-row button").forEach(btn => btn.addEventListener("click", () => {
+      activeFilter = btn.dataset.filter;
+      $$(".filter-row button").forEach(item => item.classList.toggle("active", item === btn));
+      renderCollection();
+    }));
+    $$(".control-pad button").forEach(btn => btn.addEventListener("click", () => {
+      if (selectedToyId === null) { showToast("Pick a toy shape first."); return; }
+      const directions = { up: "up", down: "down", left: "left", right: "right" };
+      $("#controlStatus").textContent = `The claw moved ${directions[btn.dataset.move]}.`;
+    }));
+    $("#resetSelection").addEventListener("click", () => {
+      selectedToyId = null;
+      $("#controlStatus").textContent = "Pick a toy shape first.";
+      renderGame();
+    });
+    $("#dropButton").addEventListener("click", () => {
+      if (selectedToyId === null) return;
+      if (coins < PLAY_COST) { showToast("Not enough coins!"); return; }
+      coins -= PLAY_COST; updateCoins();
+      const toy = toys.find(item => item.id === selectedToyId);
+      // Demo win/lose result. Replace with real claw logic later.
+      const success = Math.random() < 0.5;
+      $("#resultEyebrow").textContent = success ? "SUCCESS" : "TRY AGAIN";
+      $("#resultTitle").textContent = success ? "You got a toy!" : "Oh no! Try again!";
+      $("#resultImage").textContent = success ? toy.image : "Try Again Image {{BY}}";
+      $("#resultName").textContent = success ? toy.name : "";
+      $("#resultDescription").textContent = success ? `${toy.rarity} · ${toy.christmasStyle} · ${toy.description}` : "Try one more time!";
+      if (success) {
+        owned.add(toy.id);
+        $("#resultActions").innerHTML = `<button class="btn" id="modalViewBook">My Toy Book</button><button class="btn secondary" id="modalPlayAgain">Play Again</button>`;
+      } else {
+        $("#resultActions").innerHTML = `<button class="btn" id="modalRetry">Try Again</button><button class="btn secondary" id="modalHome">Home</button>`;
+      }
+      $("#resultModal").classList.add("open");
+      $("#modalViewBook")?.addEventListener("click", () => { closeModal(); goTo("collection"); });
+      $("#modalPlayAgain")?.addEventListener("click", () => { closeModal(); selectedToyId = null; renderGame(); });
+      $("#modalRetry")?.addEventListener("click", () => { closeModal(); selectedToyId = null; renderGame(); });
+      $("#modalHome")?.addEventListener("click", () => { closeModal(); goTo("home"); });
+      renderCollection();
+    });
+    $("#closeModal").addEventListener("click", closeModal);
+    $("#resultModal").addEventListener("click", (event) => { if (event.target.id === "resultModal") closeModal(); });
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeModal(); });
+
+    renderHomePreview();
+    renderGame();
+    renderCollection();
+    updateCoins();
+  </script>
+</body>
+</html>
